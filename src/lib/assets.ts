@@ -1,12 +1,8 @@
-import fs from "node:fs";
-import path from "node:path";
-import { site } from "@/config/site";
-
-/** True when the configured resume PDF exists in /public. Checked at build time. */
+/**
+ * True when the configured resume PDF exists in /public. Decided at build time
+ * in next.config.ts (RESUME_AVAILABLE), because Cloudflare Workers cannot read
+ * /public through the filesystem at request time.
+ */
 export function resumeAvailable() {
-  try {
-    return fs.existsSync(path.join(process.cwd(), "public", site.resume.path));
-  } catch {
-    return false;
-  }
+  return process.env.RESUME_AVAILABLE === "1";
 }
