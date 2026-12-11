@@ -8,9 +8,9 @@ type IconT = React.ComponentType<{ className?: string; "aria-hidden"?: boolean }
 
 export function ExternalLink({ href, children, className = "" }: { href: string; children: React.ReactNode; className?: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1 ${className}`}>
-      {children}
-      <ArrowUpRight aria-hidden className="size-3.5 opacity-60" />
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`group inline-flex items-center gap-1 ${className}`}>
+      <span className="link-underline">{children}</span>
+      <ArrowUpRight aria-hidden className="size-4 opacity-70 transition-transform duration-[160ms] group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   );
@@ -23,18 +23,19 @@ export function SocialLinks({ className = "", withLabels = true }: { className?:
     { href: site.links.linkedin as string | null, label: "LinkedIn", Icon: LinkedinIcon as IconT },
     { href: site.links.medium as string | null, label: "Medium", Icon: BookOpen as IconT },
   ].filter((i): i is { href: string; label: string; Icon: IconT } => Boolean(i.href));
+  const link = "group inline-flex min-h-9 items-center gap-2 text-body-sm text-ink-2 transition-colors hover:text-ink";
   return (
-    <ul className={`flex flex-wrap items-center gap-x-5 gap-y-2 ${className}`}>
+    <ul className={`flex flex-wrap items-center gap-x-6 gap-y-1 ${className}`}>
       {items.map(({ href, label, Icon }) => (
         <li key={label}>
-          <a href={href} target="_blank" rel="noopener noreferrer me" className="inline-flex items-center gap-2 text-small text-graphite transition-colors hover:text-ink" aria-label={withLabels ? undefined : label}>
+          <a href={href} target="_blank" rel="noopener noreferrer me" className={link} aria-label={withLabels ? undefined : label}>
             <Icon aria-hidden className="size-4" />
             {withLabels && <span className="link-underline">{label}</span>}
           </a>
         </li>
       ))}
       <li>
-        <a href={`mailto:${site.links.email}`} className="inline-flex items-center gap-2 text-small text-graphite transition-colors hover:text-ink" aria-label={withLabels ? undefined : "Email"}>
+        <a href={`mailto:${site.links.email}`} className={link} aria-label={withLabels ? undefined : "Email"}>
           <Mail aria-hidden className="size-4" />
           {withLabels && <span className="link-underline">Email</span>}
         </a>
@@ -45,21 +46,25 @@ export function SocialLinks({ className = "", withLabels = true }: { className?:
 
 export function ResumeLink({ variant = "button", className = "" }: { variant?: "button" | "text"; className?: string }) {
   if (!resumeAvailable()) return null;
-  const base =
-    variant === "button"
-      ? "inline-flex items-center gap-2 rounded-full border border-ink px-4 py-2 text-small font-medium text-ink transition-colors hover:bg-ink hover:text-paper"
-      : "inline-flex items-center gap-1.5 text-small text-ink link-underline";
+  if (variant === "button") {
+    return (
+      <a href={site.resume.path} download={site.resume.fileName} className={`btn ${className}`}>
+        <FileDown aria-hidden className="size-4" />
+        Download resume
+      </a>
+    );
+  }
   return (
-    <a href={site.resume.path} download={site.resume.fileName} className={`${base} ${className}`}>
+    <a href={site.resume.path} download={site.resume.fileName} className={`group inline-flex min-h-9 items-center gap-2 text-body-sm text-ink ${className}`}>
       <FileDown aria-hidden className="size-4" />
-      Download resume
+      <span className="link-underline">Download resume</span>
     </a>
   );
 }
 
 export function TextLink({ href, children, className = "" }: { href: string; children: React.ReactNode; className?: string }) {
   return (
-    <Link href={href} className={`text-signal-ink link-underline ${className}`}>
+    <Link href={href} className={`link-accent ${className}`}>
       {children}
     </Link>
   );

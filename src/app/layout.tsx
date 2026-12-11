@@ -1,14 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next, Besley } from "next/font/google";
 import "./globals.css";
 import { site, absoluteUrl } from "@/config/site";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { RevealObserver } from "@/components/ui/RevealObserver";
+import { paletteItems } from "@/lib/palette";
 import { resumeAvailable } from "@/lib/assets";
 
-const newsreader = Newsreader({ subsets: ["latin"], variable: "--font-newsreader", display: "swap", style: ["normal", "italic"] });
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
-const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
+const besley = Besley({ subsets: ["latin"], variable: "--font-besley", display: "swap" });
+const atkinson = Atkinson_Hyperlegible_Next({ subsets: ["latin"], variable: "--font-atkinson", display: "swap", adjustFontFallback: false });
+const atkinsonMono = Atkinson_Hyperlegible_Mono({ subsets: ["latin"], variable: "--font-atkinson-mono", display: "swap", preload: false, adjustFontFallback: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -31,7 +33,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f4f1" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f5f6" },
     { media: "(prefers-color-scheme: dark)", color: "#15171a" },
   ],
 };
@@ -51,14 +53,25 @@ const personJsonLd = {
   mainEntityOfPage: absoluteUrl("/"),
 };
 
+/*
+ * Runs before first paint. Applies a theme the visitor chose earlier (so there
+ * is no flash of the other theme) and marks the document as scripted, which
+ * is what allows draw-in states to start hidden. Without JavaScript neither
+ * happens and everything is simply visible in the system theme.
+ */
+const bootScript = `(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){d.dataset.theme=t;var c=t==="dark"?"#15171a":"#f4f5f6";document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",c)})}}catch(e){}})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const resume = resumeAvailable();
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${newsreader.variable} ${geist.variable} ${jetbrains.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${besley.variable} ${atkinson.variable} ${atkinsonMono.variable}`} suppressHydrationWarning>
       <body className="antialiased">
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }} />
-        <SiteHeader resumeAvailable={resumeAvailable()} />
+        <SiteHeader resumeAvailable={resume} paletteItems={paletteItems(resume)} />
         <main id="main">{children}</main>
         <SiteFooter />
+        <RevealObserver />
       </body>
     </html>
   );

@@ -1,21 +1,16 @@
-"use client";
+import { ViewTransition } from "react";
 
-import { useEffect } from "react";
-import { motion, useReducedMotion } from "motion/react";
-
-// The first page load renders immediately (no hidden server HTML). Only later
-// client-side navigations get the short fade.
-let hasMounted = false;
-
+/*
+ * A template is re-created on every navigation, so its content enters and
+ * the previous page's content exits. React runs that inside a browser view
+ * transition: the old page fades, the new one settles in (see `.page` in
+ * globals.css). The first load is not a transition and renders at once.
+ * Browsers without the View Transitions API simply swap the page.
+ */
 export default function Template({ children }: { children: React.ReactNode }) {
-  const reduce = useReducedMotion();
-  const animate = hasMounted && !reduce;
-  useEffect(() => {
-    hasMounted = true;
-  }, []);
   return (
-    <motion.div initial={animate ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}>
+    <ViewTransition enter="page" exit="page" default="none">
       {children}
-    </motion.div>
+    </ViewTransition>
   );
 }

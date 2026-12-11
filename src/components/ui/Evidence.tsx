@@ -1,60 +1,102 @@
 import { evidenceMeta } from "@/content/evidence";
 import type { EvidenceKind } from "@/content/types";
+import { EvidenceChip } from "./EvidenceChip";
 
-/** Shape-encoded evidence glyph. Shape, not colour, carries the meaning. */
-export function EvidenceGlyph({ kind, size = 10 }: { kind: EvidenceKind; size?: number }) {
+/*
+ * Evidence is encoded twice. Shape is the primary encoding and works in
+ * greyscale; hue is added on top. Design target and workload scope are not
+ * measurements, so they stay neutral.
+ */
+export const evidenceText: Record<EvidenceKind, string> = {
+  production: "text-ev-production",
+  benchmark: "text-ev-benchmark",
+  "load-test": "text-ev-load-test",
+  observed: "text-ev-observed",
+  research: "text-ev-research",
+  poc: "text-ev-poc",
+  target: "text-ev-neutral",
+  scope: "text-ev-neutral",
+};
+
+/** Fill class for chart marks that carry a metric's evidence class. */
+export const evidenceFill: Record<EvidenceKind, string> = {
+  production: "bg-ev-production",
+  benchmark: "bg-ev-benchmark",
+  "load-test": "bg-ev-load-test",
+  observed: "bg-ev-observed",
+  research: "bg-ev-research",
+  poc: "bg-ev-poc",
+  target: "bg-ev-neutral",
+  scope: "bg-ev-neutral",
+};
+
+/** Shape-encoded evidence glyph, coloured by class. */
+export function EvidenceGlyph({ kind, size = 12, className = "" }: { kind: EvidenceKind; size?: number; className?: string }) {
   const g = evidenceMeta[kind].glyph;
-  const s = size;
-  const c = s / 2;
-  const common = { stroke: "currentColor", strokeWidth: 1.4, fill: "none" } as const;
+  const stroke = { stroke: "currentColor", strokeWidth: 1.8, fill: "none" } as const;
   return (
-    <svg width={s} height={s} viewBox={`0 0 ${s} ${s}`} aria-hidden="true" className="shrink-0">
-      {g === "disc" && <circle cx={c} cy={c} r={c - 1} fill="currentColor" />}
-      {g === "ring" && <circle cx={c} cy={c} r={c - 1} {...common} />}
+    <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true" className={`shrink-0 ${evidenceText[kind]} ${className}`}>
+      {g === "disc" && <circle cx={6} cy={6} r={5} fill="currentColor" />}
+      {g === "ring" && <circle cx={6} cy={6} r={4.3} {...stroke} />}
       {g === "half" && (
         <>
-          <circle cx={c} cy={c} r={c - 1} {...common} />
-          <path d={`M${c} 1 A${c - 1} ${c - 1} 0 0 0 ${c} ${s - 1} Z`} fill="currentColor" />
+          <circle cx={6} cy={6} r={4.3} {...stroke} />
+          <path d="M6 1.7A4.3 4.3 0 0 0 6 10.3Z" fill="currentColor" />
         </>
       )}
-      {g === "square" && <rect x={1} y={1} width={s - 2} height={s - 2} {...common} />}
-      {g === "diamond" && <path d={`M${c} 0.8 L${s - 0.8} ${c} L${c} ${s - 0.8} L0.8 ${c} Z`} {...common} />}
-      {g === "triangle" && <path d={`M${c} 1 L${s - 1} ${s - 1} L1 ${s - 1} Z`} {...common} />}
-      {g === "dashed" && <circle cx={c} cy={c} r={c - 1} {...common} strokeDasharray="1.6 1.6" />}
-      {g === "bar" && <rect x={1} y={c - 1.5} width={s - 2} height={3} fill="currentColor" />}
+      {g === "square" && <rect x={1.5} y={1.5} width={9} height={9} {...stroke} />}
+      {g === "diamond" && <path d="M6 1L11 6L6 11L1 6Z" {...stroke} />}
+      {g === "triangle" && <path d="M6 1.5L11 10.5H1Z" {...stroke} />}
+      {g === "dashed" && <circle cx={6} cy={6} r={4.3} {...stroke} strokeWidth={1.6} strokeDasharray="2 2" />}
+      {g === "bar" && <rect x={1} y={4.2} width={10} height={3.6} fill="currentColor" />}
     </svg>
   );
 }
 
-export function EvidenceBadge({ kind, className = "" }: { kind: EvidenceKind; className?: string }) {
+/**
+ * The evidence label for one figure. It is a button: hover, focus-and-press
+ * or tap opens an explanation of how the figure was measured. Pass the
+ * metric's own `context` and `note` when it has them.
+ */
+export function EvidenceBadge({ kind, className = "", context, note }: { kind: EvidenceKind; className?: string; context?: string; note?: string }) {
   const meta = evidenceMeta[kind];
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 font-mono text-[0.7rem] leading-none text-graphite ${className}`}
-      title={meta.definition}
-    >
+    <EvidenceChip label={meta.label} definition={meta.definition} context={context} note={note} className={className}>
       <EvidenceGlyph kind={kind} />
-      {meta.label}
-    </span>
+    </EvidenceChip>
   );
 }
 
-/** Legend explaining every evidence class. */
+/** Legend explaining every evidence class, written out in full. */
 export function EvidenceLegend({ kinds }: { kinds?: EvidenceKind[] }) {
   const list = kinds ?? (Object.keys(evidenceMeta) as EvidenceKind[]);
   return (
-    <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+    <dl className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
       {list.map((k) => (
         <div key={k} className="flex gap-3">
-          <dt className="mt-1.5 text-ink">
-            <EvidenceGlyph kind={k} size={11} />
+          <dt className="mt-[0.4rem]">
+            <EvidenceGlyph kind={k} />
             <span className="sr-only">{evidenceMeta[k].label}</span>
           </dt>
-          <dd className="text-small text-graphite">
-            <span className="font-medium text-ink">{evidenceMeta[k].label}.</span> {evidenceMeta[k].definition}
+          <dd className="text-body-sm text-ink-2">
+            <span className="font-semibold text-ink">{evidenceMeta[k].label}.</span> {evidenceMeta[k].definition}
           </dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+/** The evidence key as a row of chips, each opening its definition. */
+export function EvidenceKey({ kinds, className = "" }: { kinds?: EvidenceKind[]; className?: string }) {
+  const list = kinds ?? (Object.keys(evidenceMeta) as EvidenceKind[]);
+  return (
+    <ul className={`flex flex-wrap gap-2 ${className}`} aria-label="Evidence labels used on this site">
+      {list.map((k) => (
+        <li key={k}>
+          <EvidenceBadge kind={k} />
+        </li>
+      ))}
+    </ul>
   );
 }

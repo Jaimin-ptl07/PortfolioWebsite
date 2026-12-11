@@ -1,107 +1,159 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { FileDown, Menu, X } from "lucide-react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { FileDown, Menu, Search, X } from "lucide-react";
 import { nav, site } from "@/config/site";
+import type { PaletteItem } from "@/lib/palette";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
-export function SiteHeader({ resumeAvailable }: { resumeAvailable: boolean }) {
+// The palette is fetched the first time it is opened, never on page load.
+const CommandPalette = dynamic(() => import("@/components/ui/CommandPalette").then((m) => m.CommandPalette), { ssr: false });
+
+const CONDENSE_AFTER = 80;
+const noop = () => () => {};
+const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform);
+
+export function SiteHeader({ resumeAvailable, paletteItems }: { resumeAvailable: boolean; paletteItems: PaletteItem[] }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const reduce = useReducedMotion();
+  const [menu, setMenu] = useState(false);
+  const [condensed, setCondensed] = useState(false);
+  const [section, setSection] = useState<{ path: string; label: string } | null>(null);
+  const [palette, setPalette] = useState<"unused" | "open" | "closed">("unused");
+  const apple = useSyncExternalStore(noop, isApple, () => false);
 
-  useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => setCondensed(window.scrollY > CONDENSE_AFTER);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Name the section that is crossing the upper part of the viewport.
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const targets = document.querySelectorAll<HTMLElement>("[data-section-label]");
+    if (!targets.length) return;
+    const visible = new Set<HTMLElement>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) visible.add(e.target as HTMLElement);
+          else visible.delete(e.target as HTMLElement);
+        }
+        const current = [...targets].filter((t) => visible.has(t)).pop();
+        setSection(current ? { path: pathname, label: current.dataset.sectionLabel ?? "" } : null);
+      },
+      { rootMargin: "-30% 0px -65% 0px" },
+    );
+    targets.forEach((t) => io.observe(t));
+    return () => io.disconnect();
+  }, [pathname]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((p) => (p === "open" ? "closed" : "open"));
+      } else if (e.key === "Escape") {
+        setMenu(false);
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, []);
 
+  const closePalette = useCallback(() => setPalette("closed"), []);
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const sectionLabel = section && section.path === pathname ? section.label : null;
 
   return (
-    <header
-      className={`sticky top-0 z-50 border-b transition-colors duration-300 ${
-        scrolled || open ? "border-rule bg-paper/95 backdrop-blur-sm" : "border-transparent bg-paper"
-      }`}
-    >
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:bg-ink focus:px-3 focus:py-2 focus:text-paper">
+    <header className="pointer-events-none sticky top-0 z-50 h-16" style={{ viewTransitionName: "site-header" }}>
+      <a href="#main" className="pointer-events-auto sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-ink focus:px-3 focus:py-2 focus:text-bg">
         Skip to content
       </a>
-      <div className="mx-auto flex h-16 max-w-[84rem] items-center justify-between px-5 sm:px-8">
-        <Link href="/" className="group flex items-baseline gap-3" aria-label={`${site.name}, home`}>
-          <span className="font-display text-[1.35rem] leading-none tracking-tight text-ink">{site.name}</span>
-          <span className="hidden font-mono text-[0.68rem] text-faint transition-colors group-hover:text-graphite md:inline">
-            applied AI / AI systems
-          </span>
-        </Link>
-
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-          {nav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive(item.href) ? "page" : undefined}
-              className={`relative px-3 py-2 text-small transition-colors ${isActive(item.href) ? "text-ink" : "text-graphite hover:text-ink"}`}
-            >
-              {item.label}
-              {isActive(item.href) && (
-                <motion.span
-                  layoutId="nav-underline"
-                  className="absolute inset-x-3 -bottom-px h-px bg-signal"
-                  transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 40 }}
-                />
-              )}
+      {/* The bar condenses inside a slot of fixed height, so the page below never moves. */}
+      <div
+        className={`pointer-events-auto absolute inset-x-0 top-0 border-b bg-bg transition-[height,border-color] duration-[260ms] ease-out ${
+          condensed || menu ? "border-rule" : "border-transparent"
+        } ${condensed ? "h-12" : "h-16"}`}
+      >
+        <div className="wrap flex h-full items-center justify-between gap-4">
+          <div className="flex min-w-0 items-baseline gap-3">
+            <Link href="/" className="shrink-0 font-display text-[1.3rem] leading-none tracking-tight text-ink" aria-label={`${site.name}, home`} onClick={() => setMenu(false)}>
+              {site.name}
             </Link>
-          ))}
-          {resumeAvailable && (
-            <a
-              href={site.resume.path}
-              download={site.resume.fileName}
-              className="ml-4 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-1.5 text-small font-medium text-paper transition-colors hover:bg-signal hover:text-on-signal"
+            <span className="hidden truncate font-mono text-label text-ink-3 lg:inline" aria-hidden={sectionLabel ? undefined : true}>
+              {sectionLabel ? (
+                <span key={sectionLabel} className="fade-up inline-block text-ink-2">
+                  {sectionLabel}
+                </span>
+              ) : (
+                "applied AI / AI systems"
+              )}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <nav aria-label="Primary" className="mr-2 hidden items-center md:flex">
+              {nav.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive(item.href) ? "page" : undefined}
+                  className={`group relative px-3 py-2 text-body-sm transition-colors ${isActive(item.href) ? "text-ink" : "text-ink-2 hover:text-ink"}`}
+                >
+                  {item.label}
+                  <span
+                    aria-hidden
+                    className={`absolute inset-x-3 bottom-1 h-0.5 origin-left bg-accent-ink transition-transform duration-[260ms] ease-out ${
+                      isActive(item.href) ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100 group-hover:bg-rule-strong"
+                    }`}
+                  />
+                </Link>
+              ))}
+            </nav>
+
+            <button
+              type="button"
+              onClick={() => setPalette("open")}
+              aria-haspopup="dialog"
+              aria-keyshortcuts="Control+K Meta+K"
+              className="inline-flex h-9 items-center gap-2 rounded-md border border-rule px-2.5 text-ink-2 transition-colors hover:border-rule-strong hover:text-ink"
             >
-              <FileDown aria-hidden className="size-3.5" />
-              Resume
-            </a>
-          )}
-        </nav>
+              <Search aria-hidden className="size-4" />
+              <span className="sr-only">Search and jump to a page</span>
+              <kbd aria-hidden className="hidden font-mono text-label sm:inline" suppressHydrationWarning>
+                {apple ? "⌘ K" : "Ctrl K"}
+              </kbd>
+            </button>
+            <ThemeToggle />
+            {resumeAvailable && (
+              <a href={site.resume.path} download={site.resume.fileName} className="btn btn-sm ml-2 hidden md:inline-flex">
+                <FileDown aria-hidden className="size-4" />
+                Resume
+              </a>
+            )}
+            <button
+              type="button"
+              className="-mr-2 inline-flex size-11 items-center justify-center text-ink md:hidden"
+              aria-expanded={menu}
+              aria-controls="mobile-nav"
+              aria-label={menu ? "Close menu" : "Open menu"}
+              onClick={() => setMenu((v) => !v)}
+            >
+              {menu ? <X className="size-5" /> : <Menu className="size-5" />}
+            </button>
+          </div>
+        </div>
+        <span className="scroll-trace" aria-hidden />
 
-        <button
-          type="button"
-          className="-mr-2 inline-flex size-11 items-center justify-center text-ink md:hidden"
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? <X className="size-5" /> : <Menu className="size-5" />}
-        </button>
-      </div>
-
-      <AnimatePresence>
-        {open && (
-          <motion.nav
-            id="mobile-nav"
-            aria-label="Primary"
-            initial={reduce ? false : { opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            transition={{ duration: 0.18 }}
-            className="border-t border-rule bg-paper px-5 pb-6 pt-2 md:hidden"
-          >
+        {menu && (
+          <nav id="mobile-nav" aria-label="Primary" className="fade-up absolute inset-x-0 top-full border-b border-rule bg-bg px-5 pb-6 pt-2 md:hidden" style={{ animationDuration: "180ms" }}>
             <ul>
               <li>
-                <Link href="/" className="flex min-h-12 items-center border-b border-rule text-lead text-ink">
+                <Link href="/" onClick={() => setMenu(false)} className="flex min-h-12 items-center border-b border-rule text-lead text-ink">
                   Home
                 </Link>
               </li>
@@ -109,8 +161,9 @@ export function SiteHeader({ resumeAvailable }: { resumeAvailable: boolean }) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    onClick={() => setMenu(false)}
                     aria-current={isActive(item.href) ? "page" : undefined}
-                    className={`flex min-h-12 items-center justify-between border-b border-rule text-lead ${isActive(item.href) ? "text-signal-ink" : "text-ink"}`}
+                    className={`flex min-h-12 items-center justify-between border-b border-rule text-lead ${isActive(item.href) ? "text-accent-ink" : "text-ink"}`}
                   >
                     {item.label}
                   </Link>
@@ -118,14 +171,16 @@ export function SiteHeader({ resumeAvailable }: { resumeAvailable: boolean }) {
               ))}
             </ul>
             {resumeAvailable && (
-              <a href={site.resume.path} download={site.resume.fileName} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-small font-medium text-paper">
+              <a href={site.resume.path} download={site.resume.fileName} className="btn mt-5">
                 <FileDown aria-hidden className="size-4" />
                 Download resume
               </a>
             )}
-          </motion.nav>
+          </nav>
         )}
-      </AnimatePresence>
+      </div>
+
+      {palette !== "unused" && <CommandPalette items={paletteItems} open={palette === "open"} onClose={closePalette} />}
     </header>
   );
 }
