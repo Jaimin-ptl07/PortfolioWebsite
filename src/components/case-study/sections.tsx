@@ -28,11 +28,21 @@ export function StatusMark({ status }: { status: ProjectStatus }) {
 export function CaseSection({ id, title, children, lead }: { id: string; title: string; lead?: string; children: React.ReactNode }) {
   return (
     <section id={id} data-section-label={title} aria-labelledby={`${id}-h`} className="border-t border-rule pb-16 pt-10 first:border-t-0 first:pt-0 md:pb-20">
-      <h2 id={`${id}-h`} className="font-display text-h2 text-ink">
-        {title}
-      </h2>
-      {lead && <p className="mt-3 max-w-[58ch] text-lead text-ink-2">{lead}</p>}
-      <div className="mt-8">{children}</div>
+      <div data-reveal>
+        <h2 id={`${id}-h`} className="font-display text-h2 text-ink">
+          <span className="rise-in-mask">
+            <span className="rise-in">{title}</span>
+          </span>
+        </h2>
+        {lead && (
+          <p className="draw-fade mt-3 max-w-[58ch] text-lead text-ink-2" style={{ "--draw-delay": "140ms" } as React.CSSProperties}>
+            {lead}
+          </p>
+        )}
+      </div>
+      <div data-reveal className="draw-fade mt-8">
+        {children}
+      </div>
     </section>
   );
 }

@@ -23,17 +23,37 @@ import { CopyEmail } from "./CopyEmail";
 
 const section = "wrap relative pt-20 md:pt-32";
 
+/** Delay for a draw-in, so the parts of one block arrive in reading order. */
+const after = (ms: number) => ({ "--draw-delay": `${ms}ms` }) as React.CSSProperties;
+
+/** Heading text that rises out of a mask when its block scrolls into view. */
+function Rise({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="rise-in-mask">
+      <span className="rise-in">{children}</span>
+    </span>
+  );
+}
+
 function SectionHead({ id, title, children, action }: { id: string; title: string; children?: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="grid gap-4 md:grid-cols-12 md:items-end">
+    <div data-reveal className="grid gap-4 md:grid-cols-12 md:items-end">
       <span className="spine-node" aria-hidden />
       <div className="md:col-span-8">
         <h2 id={id} className="font-display text-h2 text-ink">
-          {title}
+          <Rise>{title}</Rise>
         </h2>
-        {children && <p className="mt-4 max-w-[58ch] text-body text-ink-2">{children}</p>}
+        {children && (
+          <p className="draw-fade mt-4 max-w-[58ch] text-body text-ink-2" style={after(140)}>
+            {children}
+          </p>
+        )}
       </div>
-      {action && <div className="md:col-span-4 md:text-right">{action}</div>}
+      {action && (
+        <div className="draw-fade md:col-span-4 md:text-right" style={after(240)}>
+          {action}
+        </div>
+      )}
     </div>
   );
 }
@@ -131,14 +151,14 @@ function Readout({ metric }: { metric: FeaturedMetric }) {
   );
 }
 
-function FeaturedCard({ p, wide }: { p: Project; wide?: boolean }) {
+function FeaturedCard({ p, wide, delay = 0 }: { p: Project; wide?: boolean; delay?: number }) {
   const metric = featuredMetrics[p.slug];
   const href = `/work/${p.slug}`;
   return (
-    <article data-layers={layersForHref(href).join(" ")} className={`render-late group relative flex flex-col rounded-sm border border-rule bg-surface transition-colors duration-[260ms] [--h:980px] hover:border-rule-strong focus-within:border-rule-strong md:[--h:1470px] lg:[--h:1065px] xl:[--h:880px] ${wide ? "md:col-span-7" : "md:col-span-5"}`}>
+    <article data-reveal data-layers={layersForHref(href).join(" ")} style={after(delay)} className={`card-reveal render-late group relative flex flex-col rounded-sm border border-rule bg-surface [--h:980px] hover:border-rule-strong focus-within:border-rule-strong md:[--h:1470px] lg:[--h:1065px] xl:[--h:880px] ${wide ? "md:col-span-7" : "md:col-span-5"}`}>
       <ViewTransition name={`glyph-${p.slug}`} share="morph" default="none">
         <div className={`reg-marks flex items-center justify-center rounded-t-sm border-b border-rule bg-bg px-6 h-52 md:h-64`}>
-          <ProjectGlyph id={p.glyph} className={`h-auto max-h-full w-full ${wide ? "max-w-[21rem]" : "max-w-[17rem]"}`} />
+          <ProjectGlyph id={p.glyph} className={`h-auto max-h-full w-full transition-transform duration-[480ms] ease-out group-hover:scale-[1.04] ${wide ? "max-w-[21rem]" : "max-w-[17rem]"}`} />
         </div>
       </ViewTransition>
       <div className="flex flex-1 flex-col p-6 md:p-7">
@@ -193,9 +213,9 @@ export function FeaturedWork() {
       <PinNotice />
       <div className="mt-10 grid gap-5 md:mt-12 md:grid-cols-12 md:gap-6">
         <FeaturedCard p={idp} wide />
-        <FeaturedCard p={parakh} />
+        <FeaturedCard p={parakh} delay={120} />
         <FeaturedCard p={gemma} />
-        <FeaturedCard p={fdi} wide />
+        <FeaturedCard p={fdi} wide delay={120} />
       </div>
     </section>
   );
@@ -211,7 +231,7 @@ export function FocusAreas() {
       </SectionHead>
       <div className="mt-10 grid border-t border-rule md:mt-12 md:grid-cols-2">
         {focusAreas.map((f, i) => (
-          <div key={f.id} className={`border-b border-rule py-8 md:px-8 ${i % 2 === 0 ? "md:border-r md:pl-0" : "md:pr-0"}`}>
+          <div key={f.id} data-reveal style={after((i % 2) * 110)} className={`draw-fade border-b border-rule py-8 md:px-8 ${i % 2 === 0 ? "md:border-r md:pl-0" : "md:pr-0"}`}>
             <h3 className="font-display text-h3 text-ink">{f.title}</h3>
             <p className="mt-2 max-w-[52ch] text-body-sm text-ink-2">{f.body}</p>
             <ul className="mt-3 flex flex-wrap gap-x-5">
@@ -248,8 +268,8 @@ export function Experiments() {
       </SectionHead>
       <ul className="mt-10 border-t border-rule md:mt-12">
         {experiments.map((e, i) => (
-          <li key={e.title} className="group relative grid gap-x-8 gap-y-4 border-b border-rule py-6 transition-colors duration-150 hover:bg-surface md:grid-cols-12 md:items-center md:px-4">
-            <div className="md:col-span-5">
+          <li key={e.title} data-reveal className="group relative grid gap-x-8 gap-y-4 border-b border-rule py-6 transition-colors duration-150 hover:bg-surface md:grid-cols-12 md:items-center md:px-4">
+            <div className="draw-fade md:col-span-5">
               <h3 className="text-h4 text-ink">
                 <Link href={e.href} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-ink">
                   <span className="link-underline">{e.title}</span>
@@ -257,7 +277,7 @@ export function Experiments() {
               </h3>
               <p className="mt-1 font-mono text-label text-ink-2">{e.setup}</p>
             </div>
-            <div className="md:col-span-4">
+            <div className="draw-fade md:col-span-4" style={after(90)}>
               <p className="font-mono text-ink">
                 <span className="text-ink-2">{e.before}</span>
                 <span className="px-2 text-ink-3">→</span>
@@ -267,14 +287,14 @@ export function Experiments() {
               <DimBars before={numberIn(e.before)} after={e.after} max={scaleFor(e.unit)} kind={e.evidence} delay={i * 40} className="mt-2.5 max-w-[20rem]" />
               <p className="mt-2 text-caption text-ink-2">{e.metric}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:col-span-3 md:flex-col md:items-end">
+            <div className="draw-fade flex flex-wrap items-center gap-x-4 gap-y-2 md:col-span-3 md:flex-col md:items-end" style={after(180)}>
               <EvidenceBadge kind={e.evidence} note={e.caveat} />
               {e.caveat && <span className="text-caption text-ink-2 md:text-right">{e.caveat}</span>}
             </div>
           </li>
         ))}
       </ul>
-      <div className="mt-8">
+      <div data-reveal className="draw-fade mt-8">
         <p className="text-body-sm text-ink-2">What the evidence labels mean</p>
         <EvidenceKey className="mt-3" />
       </div>
@@ -289,11 +309,11 @@ export function AboutPreview() {
     <section aria-labelledby="about-h" className={`${section} render-late [--h:850px] md:[--h:545px] lg:[--h:460px] xl:[--h:375px]`} data-section-label="About">
       <span className="spine-node" aria-hidden />
       <div className="grid gap-12 md:grid-cols-12">
-        <div className="md:col-span-7">
+        <div data-reveal className="md:col-span-7">
           <h2 id="about-h" className="max-w-[22ch] font-display text-h2 text-ink">
-            I start with the workload, then choose the architecture.
+            <Rise>I start with the workload, then choose the architecture.</Rise>
           </h2>
-          <div className="prose-body mt-6 text-ink-2">
+          <div className="draw-fade prose-body mt-6 text-ink-2" style={after(140)}>
             <p>
               I&apos;m an AI/ML Engineer at Silver Touch Technologies, where I lead document-intelligence work, design knowledge pipelines and run self-hosted LLM inference. Before that I spent a year as a research intern at SAC-ISRO, predicting flood extent along the Ganga from river discharge.
             </p>
@@ -301,14 +321,16 @@ export function AboutPreview() {
               What I care about is the part after the demo: separating what the model guesses from what code must guarantee, designing for failure, and measuring before claiming.
             </p>
           </div>
-          <Link href="/about" className="link-accent mt-6 inline-flex min-h-9 items-center text-body-sm">
-            My engineering journey
-          </Link>
+          <p className="draw-fade mt-6" style={after(240)}>
+            <Link href="/about" className="link-accent inline-flex min-h-9 items-center text-body-sm">
+              My engineering journey
+            </Link>
+          </p>
         </div>
-        <div className="md:col-span-5">
+        <div data-reveal className="md:col-span-5">
           <ol className="border-l border-rule-strong">
-            {experience.map((x) => (
-              <li key={x.org} className="relative pb-8 pl-6">
+            {experience.map((x, i) => (
+              <li key={x.org} className="draw-fade relative pb-8 pl-6" style={after(i * 110)}>
                 <span className="absolute -left-[5px] top-2 size-[9px] border border-accent-ink bg-accent" aria-hidden />
                 <p className="font-mono text-label text-ink-3">
                   {x.start} – {x.end}
@@ -317,7 +339,7 @@ export function AboutPreview() {
                 <p className="text-body-sm text-ink-2">{x.org}</p>
               </li>
             ))}
-            <li className="relative pl-6">
+            <li className="draw-fade relative pl-6" style={after(experience.length * 110)}>
               <span className="absolute -left-[5px] top-2 size-[9px] border border-rule-strong bg-bg" aria-hidden />
               <p className="font-mono text-label text-ink-3">Sep 2021 – Apr 2025</p>
               <p className="mt-1 font-semibold text-ink">B.Tech, Computer Engineering</p>
@@ -354,7 +376,7 @@ export function WritingPreview() {
       >
         Articles on what happens around the model: document processing, retrieval and backend capacity. Plus shorter notes on changes I measured.
       </SectionHead>
-      <ul className="mt-10 grid gap-px overflow-hidden rounded-sm border border-rule bg-rule md:mt-12 md:grid-cols-3">
+      <ul data-reveal className="draw-fade mt-10 grid gap-px overflow-hidden rounded-sm border border-rule bg-rule md:mt-12 md:grid-cols-3">
         {recentArticles.slice(0, 3).map((a) => (
           <li key={a.id} className="bg-bg">
             <a href={a.url} target="_blank" rel="noopener noreferrer" className="group flex h-full flex-col p-6 transition-colors duration-150 hover:bg-surface">
@@ -373,7 +395,7 @@ export function WritingPreview() {
           </li>
         ))}
       </ul>
-      <div className="mt-10 grid gap-4 md:grid-cols-12 md:gap-8">
+      <div data-reveal className="draw-fade mt-10 grid gap-4 md:grid-cols-12 md:gap-8">
         <h3 className="text-h4 text-ink md:col-span-3">Engineering notes</h3>
         <ul className="border-t border-rule md:col-span-9">
           {list.map((n) => (
@@ -398,16 +420,16 @@ export function ContactCTA({ resumeAvailable }: { resumeAvailable: boolean }) {
   return (
     <section aria-labelledby="contact-h" className={`${section} render-late [--h:530px] md:[--h:565px] lg:[--h:630px] xl:[--h:570px]`} id="contact" data-section-label="Contact">
       <span className="spine-node spine-end" aria-hidden />
-      <div className="border-t border-rule-strong pt-12 md:pt-16">
+      <div data-reveal className="border-t border-rule-strong pt-12 md:pt-16">
         <h2 id="contact-h" className="max-w-[15em] text-balance font-display text-h1 text-ink md:text-hero">
-          Building something interesting with AI systems? Let&apos;s talk engineering.
+          <Rise>Building something interesting with AI systems? Let&apos;s talk engineering.</Rise>
         </h2>
-        <p className="mt-10 md:mt-14">
+        <p className="draw-fade mt-10 md:mt-14" style={after(220)}>
           <a href={`mailto:${site.links.email}`} aria-label={`Email ${site.links.email}`} className="group inline-block max-w-full break-all font-mono text-[clamp(1.125rem,0.5rem+2.9vw,2.5rem)] leading-tight tracking-[-0.02em] text-ink">
             <span className="link-underline bg-[length:0%_2px] group-hover:bg-[length:100%_2px]">{site.links.email}</span>
           </a>
         </p>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <div className="draw-fade mt-8 flex flex-wrap items-center gap-3" style={after(320)}>
           <Magnetic>
             <CopyEmail email={site.links.email} className="btn btn-primary" />
           </Magnetic>
@@ -417,7 +439,9 @@ export function ContactCTA({ resumeAvailable }: { resumeAvailable: boolean }) {
             </a>
           )}
         </div>
-        <SocialLinks className="mt-8" />
+        <div className="draw-fade mt-8" style={after(400)}>
+          <SocialLinks />
+        </div>
       </div>
     </section>
   );

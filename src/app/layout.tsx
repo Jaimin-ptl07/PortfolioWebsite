@@ -57,9 +57,11 @@ const personJsonLd = {
  * Runs before first paint. Applies a theme the visitor chose earlier (so there
  * is no flash of the other theme) and marks the document as scripted, which
  * is what allows draw-in states to start hidden. Without JavaScript neither
- * happens and everything is simply visible in the system theme.
+ * happens and everything is simply visible in the system theme. If the page's
+ * scripts have not started the reveal observer after six seconds (a failed
+ * or blocked download), the mark is removed so nothing stays hidden.
  */
-const bootScript = `(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){d.dataset.theme=t;var c=t==="dark"?"#15171a":"#f4f5f6";document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",c)})}}catch(e){}})()`;
+const bootScript = `(function(){var d=document.documentElement;d.classList.add("js");setTimeout(function(){if(!("revealReady" in d.dataset))d.classList.remove("js")},6000);try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){d.dataset.theme=t;var c=t==="dark"?"#15171a":"#f4f5f6";document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",c)})}}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const resume = resumeAvailable();

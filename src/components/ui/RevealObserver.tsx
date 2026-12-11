@@ -23,6 +23,8 @@ export function RevealObserver() {
       },
       { rootMargin: "0px 0px -10% 0px", threshold: 0.01 },
     );
+    // Tells the boot script's failsafe that reveals are being handled.
+    document.documentElement.dataset.revealReady = "";
     let queued = false;
     const scan = () => {
       queued = false;

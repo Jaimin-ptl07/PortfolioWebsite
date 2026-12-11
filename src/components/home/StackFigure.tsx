@@ -217,8 +217,8 @@ export function StackFigure() {
             </td>
           </tr>
         </thead>
-        <tbody>
-          {stackProjects.map((p) => {
+        <tbody data-reveal>
+          {stackProjects.map((p, row) => {
             const off = Boolean(active) && !p.layers.includes(active as LayerId);
             return (
               <tr key={p.href} className="group/row">
@@ -235,12 +235,14 @@ export function StackFigure() {
                   return (
                     <td key={l.id} className={`relative h-8 p-0 transition-colors duration-150 ${on ? "bg-accent-wash" : ""}`}>
                       {has && (
-                        <span
-                          aria-hidden
-                          className={`absolute top-1/2 h-2 -translate-y-1/2 transition-[opacity,background-color] duration-150 ${startsRun ? "left-2 rounded-l-xs" : "left-0"} ${endsRun ? "right-2 rounded-r-xs" : "right-0"} ${
-                            on ? "bg-accent shadow-[inset_0_0_0_1px_var(--accent-ink)]" : `bg-ink-3 group-hover/row:bg-ink ${off ? "opacity-30" : ""}`
-                          }`}
-                        />
+                        // The outer span is drawn cell by cell when the table scrolls into view; the inner one carries the colour.
+                        <span aria-hidden className={`sweep-x absolute top-1/2 -mt-1 h-2 ${startsRun ? "left-2" : "left-0"} ${endsRun ? "right-2" : "right-0"}`} style={{ "--draw-delay": `${i * 130 + row * 70}ms` } as React.CSSProperties}>
+                          <span
+                            className={`block size-full transition-[opacity,background-color] duration-150 ${startsRun ? "rounded-l-xs" : ""} ${endsRun ? "rounded-r-xs" : ""} ${
+                              on ? "bg-accent shadow-[inset_0_0_0_1px_var(--accent-ink)]" : `bg-ink-3 group-hover/row:bg-ink ${off ? "opacity-30" : ""}`
+                            }`}
+                          />
+                        </span>
                       )}
                       <span className="sr-only">{has ? "Yes" : "No"}</span>
                     </td>
@@ -305,7 +307,7 @@ export function StackFigure() {
             <Packet key={d} delay={d} />
           ))}
         </div>
-        <ol className="border-t border-rule">
+        <ol data-reveal className="border-t border-rule">
           {stackLayers.map((l, i) => {
             const open = pinned === l.id;
             return (
@@ -317,7 +319,8 @@ export function StackFigure() {
                   aria-controls={`${uid}-${l.id}`}
                   onClick={() => pin(l.id)}
                   onKeyDown={(e) => onStationKey(e, i)}
-                  className="flex min-h-14 w-full items-start gap-3 py-3 pr-3 text-left"
+                  className="draw-fade flex min-h-14 w-full items-start gap-3 py-3 pr-3 text-left"
+                  style={{ "--draw-delay": `${i * 70}ms` } as React.CSSProperties}
                 >
                   <span className="mt-0.5 w-4 shrink-0 font-mono text-label text-ink-3">{i + 1}</span>
                   <span className="min-w-0 flex-1 md:grid md:grid-cols-[13rem_1fr] md:gap-4">
