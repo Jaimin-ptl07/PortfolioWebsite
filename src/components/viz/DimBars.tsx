@@ -37,7 +37,7 @@ export function DimBars({
       )}
       <div className="dim-track">
         <span
-          className={`dim-bar ${tradeoff ? "bg-ink-2" : evidenceFill[kind]}`}
+          className={`dim-bar ${tradeoff ? "shadow-[inset_0_0_0_1.5px_var(--ink-2)]" : evidenceFill[kind]}`}
           style={{ "--v": ratio(after), "--draw-delay": `${delay + (before !== undefined ? 120 : 0)}ms` } as React.CSSProperties}
         />
       </div>

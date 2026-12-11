@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useInView, useReducedMotion } from "motion/react";
 import { Pause, Play, StepBack, StepForward } from "lucide-react";
 import type { Diagram, DiagramEdge, DiagramNode, DiagramNodeKind } from "@/content/types";
 
@@ -63,9 +62,9 @@ const kindLabel: Record<DiagramNodeKind, string> = {
 function NodeShape({ n, state }: { n: DiagramNode; state: "idle" | "dim" | "active" | "visited" }) {
   const b = box(n);
   const kind = n.kind ?? "process";
-  const stroke = state === "active" || state === "visited" ? "var(--signal)" : kind === "app" ? "var(--ink)" : "var(--rule-strong)";
-  const fill = state === "active" ? "var(--signal-wash)" : kind === "model" ? "var(--signal-wash)" : "var(--paper-raised)";
-  const rx = kind === "api" ? b.h / 2 : 3;
+  const stroke = state === "active" || state === "visited" ? "var(--accent-ink)" : kind === "app" ? "var(--ink)" : "var(--rule-strong)";
+  const fill = state === "active" ? "var(--accent-wash)" : kind === "model" ? "var(--accent-wash)" : "var(--surface)";
+  const rx = kind === "api" ? b.h / 2 : 2;
   return (
     <>
       <rect
@@ -81,16 +80,14 @@ function NodeShape({ n, state }: { n: DiagramNode; state: "idle" | "dim" | "acti
       />
       {kind === "store" && <line x1={b.x} x2={b.x + b.w} y1={b.y + 7} y2={b.y + 7} stroke={stroke} strokeWidth={1} />}
       {kind === "source" && <path d={`M${b.x + b.w - 12} ${b.y} L${b.x + b.w} ${b.y} L${b.x + b.w} ${b.y + 12} Z`} fill="var(--rule-strong)" />}
-      {kind === "model" && <rect x={b.x} y={b.y} width={3} height={b.h} fill="var(--signal)" />}
+      {kind === "model" && <rect x={b.x} y={b.y} width={3} height={b.h} fill="var(--accent-ink)" />}
     </>
   );
 }
 
 export function ArchitectureDiagram({ diagram, figure }: { diagram: Diagram; figure?: number }) {
   const uid = useId().replace(/:/g, "");
-  const reduce = useReducedMotion();
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: false, margin: "-80px" });
+  const ref = useRef<HTMLElement>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [trace, setTrace] = useState<number | null>(null);
@@ -112,9 +109,20 @@ export function ArchitectureDiagram({ diagram, figure }: { diagram: Diagram; fig
         }
         return next;
       });
-    }, reduce ? 1800 : 1300);
+    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1800 : 1300);
     return () => clearInterval(t);
-  }, [playing, steps.length, reduce]);
+  }, [playing, steps.length]);
+
+  // Packets only move while the figure is on screen.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => {
+      el.dataset.flow = entry.isIntersecting ? "running" : "paused";
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const traceNode = trace !== null ? steps[trace] : undefined;
   const activeId = hover ?? traceNode?.id ?? selected;
@@ -158,60 +166,62 @@ export function ArchitectureDiagram({ diagram, figure }: { diagram: Diagram; fig
   const kindsPresent = Array.from(new Set(diagram.nodes.map((n) => n.kind ?? "process")));
 
   return (
-    <figure ref={ref} className="my-10">
+    <figure ref={ref} data-flow="paused" className="my-10">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-3">
         <div>
-          <p className="font-mono text-[0.72rem] text-faint">
+          <p className="font-mono text-label text-ink-3">
             {figure !== undefined && <>Fig. {figure} </>}
-            {diagram.conceptual ? "conceptual model" : "system map"}
+            {diagram.conceptual ? "Conceptual model" : "System map"}
           </p>
           <h3 className="mt-1 font-display text-h3 text-ink">{diagram.title}</h3>
         </div>
-        <div className="hidden items-center gap-1 lg:flex">
-          <button type="button" onClick={() => stepBy(-1)} className="inline-flex size-9 items-center justify-center rounded-full text-graphite hover:bg-sunk hover:text-ink" aria-label="Previous step">
+        <div className="hidden items-center gap-1 md:flex">
+          <button type="button" onClick={() => stepBy(-1)} className="inline-flex size-9 items-center justify-center rounded-md text-ink-2 hover:bg-sunk hover:text-ink" aria-label="Previous step">
             <StepBack className="size-4" />
           </button>
           <button
             type="button"
             onClick={startTrace}
-            className="inline-flex items-center gap-2 rounded-full border border-rule-strong px-4 py-1.5 text-small text-ink transition-colors hover:border-ink"
+            className="btn btn-sm"
           >
-            {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+            {playing ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}
             {playing ? "Pause" : trace !== null ? "Replay the flow" : "Trace the flow"}
           </button>
-          <button type="button" onClick={() => stepBy(1)} className="inline-flex size-9 items-center justify-center rounded-full text-graphite hover:bg-sunk hover:text-ink" aria-label="Next step">
+          <button type="button" onClick={() => stepBy(1)} className="inline-flex size-9 items-center justify-center rounded-md text-ink-2 hover:bg-sunk hover:text-ink" aria-label="Next step">
             <StepForward className="size-4" />
           </button>
           {trace !== null && (
-            <span className="ml-2 font-mono text-[0.72rem] text-graphite" aria-live="polite">
-              step {trace + 1}/{steps.length}
+            <span className="ml-2 font-mono text-label text-ink-2" aria-live="polite">
+              Step {trace + 1}/{steps.length}
             </span>
           )}
         </div>
       </div>
 
-      {/* Desktop: interactive SVG */}
-      <div className="drafting-grid relative mt-4 hidden rounded-sm border border-rule bg-paper lg:block">
+      {/* From 768px: the interactive drawing. It keeps a minimum size so its
+          labels stay readable, and scrolls sideways when the column is narrower. */}
+      <div className="relative mt-4 hidden rounded-sm border border-rule bg-bg md:block">
+        <div className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${diagram.width} ${diagram.height}`}
-          className="block h-auto w-full"
+          className="block h-auto w-full min-w-[58rem]"
           role="group"
           aria-label={`${diagram.title}. ${diagram.caption}`}
           onMouseLeave={() => setHover(null)}
         >
           <defs>
             <marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,1 L9,5 L0,9 z" fill="var(--faint)" />
+              <path d="M0,1 L9,5 L0,9 z" fill="var(--ink-3)" />
             </marker>
             <marker id={`${uid}-arrow-on`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,1 L9,5 L0,9 z" fill="var(--signal)" />
+              <path d="M0,1 L9,5 L0,9 z" fill="var(--accent-ink)" />
             </marker>
           </defs>
 
           {diagram.groups?.map((g) => (
             <g key={g.label} aria-hidden="true">
               <rect x={g.x} y={g.y} width={g.w} height={g.h} rx={4} fill="none" stroke="var(--rule-strong)" strokeDasharray="2 4" />
-              <text x={g.x + 8} y={g.y - 6} className="fill-[var(--graphite)] font-mono" fontSize={10.5}>
+              <text x={g.x + 8} y={g.y - 6} className="fill-[var(--ink-2)] font-mono" fontSize={11.5}>
                 {g.label}
               </text>
             </g>
@@ -226,7 +236,7 @@ export function ArchitectureDiagram({ diagram, figure }: { diagram: Diagram; fig
                   id={e.id}
                   d={e.d}
                   fill="none"
-                  stroke={on ? "var(--signal)" : "var(--faint)"}
+                  stroke={on ? "var(--accent-ink)" : "var(--ink-3)"}
                   strokeWidth={on ? 1.7 : 1.2}
                   strokeDasharray={e.kind === "control" ? "3 4" : undefined}
                   className={e.kind === "retry" ? "edge-flow" : undefined}
@@ -234,8 +244,8 @@ export function ArchitectureDiagram({ diagram, figure }: { diagram: Diagram; fig
                 />
                 {e.label && (
                   <g>
-                    <rect x={e.mid.x - e.label.length * 3.15 - 5} y={e.mid.y - 9} width={e.label.length * 6.3 + 10} height={16} rx={2} fill="var(--paper)" />
-                    <text x={e.mid.x} y={e.mid.y + 3} textAnchor="middle" fontSize={10} className="fill-[var(--graphite)] font-mono">
+                    <rect x={e.mid.x - e.label.length * 2.95 - 5} y={e.mid.y - 9.5} width={e.label.length * 5.9 + 10} height={17} rx={2} fill="var(--bg)" />
+                    <text x={e.mid.x} y={e.mid.y + 3.5} textAnchor="middle" fontSize={11.5} className="fill-[var(--ink-2)] font-sans">
                       {e.label}
                     </text>
                   </g>
@@ -244,16 +254,21 @@ export function ArchitectureDiagram({ diagram, figure }: { diagram: Diagram; fig
             );
           })}
 
-          {inView && !reduce &&
-            edges
-              .filter((e) => (e.kind ?? "data") === "data")
-              .map((e, i) => (
-                <circle key={`${e.id}-p`} r={2.6} fill="var(--signal)" className="motion-packet" opacity={activeId && !edgeActive(e) ? 0.15 : 0.9}>
-                  <animateMotion dur="2.6s" repeatCount="indefinite" begin={`${(i * 0.37) % 2.6}s`}>
-                    <mpath href={`#${e.id}`} />
-                  </animateMotion>
-                </circle>
-              ))}
+          {edges
+            .filter((e) => (e.kind ?? "data") === "data")
+            .map((e, i) => (
+              <circle
+                key={`${e.id}-p`}
+                r={3}
+                fill="var(--accent)"
+                stroke="var(--on-accent)"
+                strokeWidth={0.75}
+                className="motion-packet"
+                opacity={activeId && !edgeActive(e) ? 0.15 : 1}
+                style={{ offsetPath: `path("${e.d}")`, animationDelay: `${-((i * 0.37) % 2.6)}s` }}
+                aria-hidden="true"
+              />
+            ))}
 
           {diagram.nodes.map((n) => {
             const b = box(n);
@@ -265,7 +280,7 @@ export function ArchitectureDiagram({ diagram, figure }: { diagram: Diagram; fig
                 tabIndex={0}
                 aria-pressed={selected === n.id}
                 aria-label={`${n.label}${n.sub ? `, ${n.sub}` : ""}. ${n.detail}`}
-                className="cursor-pointer outline-none [&:focus-visible>rect:first-child]:stroke-[var(--signal)] [&:focus-visible>rect:first-child]:[stroke-width:2.5]"
+                className="cursor-pointer outline-none [&:focus-visible>rect:first-child]:stroke-[var(--accent-ink)] [&:focus-visible>rect:first-child]:[stroke-width:2.5]"
                 opacity={state === "dim" ? 0.4 : 1}
                 style={{ transition: "opacity .25s" }}
                 onMouseEnter={() => setHover(n.id)}
@@ -286,15 +301,15 @@ export function ArchitectureDiagram({ diagram, figure }: { diagram: Diagram; fig
               >
                 <NodeShape n={n} state={state} />
                 {n.step !== undefined && (
-                  <text x={b.x + 8} y={b.y + 15} fontSize={9.5} className="fill-[var(--faint)] font-mono">
-                    {String(n.step).padStart(2, "0")}
+                  <text x={b.x + 7} y={b.y + 15} fontSize={11} className="fill-[var(--ink-2)] font-mono">
+                    {n.step}
                   </text>
                 )}
-                <text x={b.x + b.w / 2} y={b.y + (n.sub ? b.h / 2 - 1 : b.h / 2 + 4.5)} textAnchor="middle" fontSize={12.5} fontWeight={500} className="fill-[var(--ink)] font-sans">
+                <text x={b.x + b.w / 2} y={b.y + (n.sub ? b.h / 2 - 1 : b.h / 2 + 4.5)} textAnchor="middle" fontSize={13} fontWeight={600} className="fill-[var(--ink)] font-sans">
                   {n.label}
                 </text>
                 {n.sub && (
-                  <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 14} textAnchor="middle" fontSize={9.8} className="fill-[var(--graphite)] font-mono">
+                  <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 15} textAnchor="middle" fontSize={11.5} className="fill-[var(--ink-2)] font-sans">
                     {n.sub}
                   </text>
                 )}
@@ -302,45 +317,48 @@ export function ArchitectureDiagram({ diagram, figure }: { diagram: Diagram; fig
             );
           })}
         </svg>
+        </div>
 
-        <div className="min-h-[5.5rem] border-t border-rule bg-raised px-5 py-4" aria-live="polite">
+        <div className="min-h-[6rem] border-t border-rule bg-surface px-5 py-4" aria-live="polite">
           {active ? (
             <div className="grid gap-1 md:grid-cols-[14rem_1fr] md:gap-6">
-              <p className="text-small font-medium text-ink">
+              <p className="text-body-sm font-semibold text-ink">
                 {active.label}
-                <span className="block font-mono text-[0.7rem] font-normal text-faint">{kindLabel[active.kind ?? "process"]}</span>
+                <span className="block font-mono text-label font-normal text-ink-3">{kindLabel[active.kind ?? "process"]}</span>
               </p>
-              <p className="text-small text-graphite">{active.detail}</p>
+              <p className="text-body-sm text-ink-2">{active.detail}</p>
             </div>
           ) : (
-            <p className="text-small text-faint">Hover, focus or select a component to see what it does. Trace the flow to step through it in order.</p>
+            <p className="text-body-sm text-ink-2">Hover, focus or select a component to see what it does. Trace the flow to step through it in order.</p>
           )}
         </div>
       </div>
 
-      {/* Below lg: the same content as an ordered list */}
-      <div className="mt-4 lg:hidden">
-        <ol className="relative space-y-0 border-l border-rule pl-6">
+      {/* Phones: the same content as an ordered list */}
+      <div className="mt-4 md:hidden">
+        <ol className="relative space-y-0 border-l border-rule-strong pl-6">
           {steps.map((n) => (
             <li key={n.id} className="relative pb-5">
-              <span className="absolute -left-[1.85rem] top-1 flex size-[0.85rem] items-center justify-center rounded-full border border-signal bg-paper" aria-hidden />
-              <p className="font-mono text-[0.7rem] text-faint">{String(n.step).padStart(2, "0")} {kindLabel[n.kind ?? "process"].toLowerCase()}</p>
-              <p className="font-medium text-ink">
-                {n.label}
-                {n.sub && <span className="ml-2 font-mono text-[0.72rem] font-normal text-graphite">{n.sub}</span>}
+              <span className="absolute -left-[1.83rem] top-1.5 size-[0.7rem] border border-accent-ink bg-bg" aria-hidden />
+              <p className="font-mono text-label text-ink-3">
+                {n.step}. {kindLabel[n.kind ?? "process"]}
               </p>
-              <p className="mt-1 text-small text-graphite">{n.detail}</p>
+              <p className="font-semibold text-ink">
+                {n.label}
+                {n.sub && <span className="ml-2 font-mono text-label font-normal text-ink-2">{n.sub}</span>}
+              </p>
+              <p className="mt-1 text-body-sm text-ink-2">{n.detail}</p>
             </li>
           ))}
         </ol>
         {context.length > 0 && (
-          <div className="mt-2 rounded-sm border border-rule bg-raised p-4">
-            <p className="font-mono text-[0.7rem] text-faint">also in the system</p>
+          <div className="mt-2 rounded-sm border border-rule bg-surface p-4">
+            <p className="font-mono text-label text-ink-3">Also in the system</p>
             <ul className="mt-2 space-y-3">
               {context.map((n) => (
                 <li key={n.id}>
-                  <p className="text-small font-medium text-ink">{n.label}</p>
-                  <p className="text-small text-graphite">{n.detail}</p>
+                  <p className="text-body-sm font-semibold text-ink">{n.label}</p>
+                  <p className="text-body-sm text-ink-2">{n.detail}</p>
                 </li>
               ))}
             </ul>
@@ -349,8 +367,8 @@ export function ArchitectureDiagram({ diagram, figure }: { diagram: Diagram; fig
       </div>
 
       <figcaption className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <span className="max-w-[60ch] text-small text-graphite">{diagram.caption}</span>
-        <span className="hidden flex-wrap gap-x-4 gap-y-1 font-mono text-[0.68rem] text-faint lg:flex" aria-hidden="true">
+        <span className="max-w-[60ch] text-body-sm text-ink-2">{diagram.caption}</span>
+        <span className="hidden flex-wrap gap-x-4 gap-y-1 font-mono text-label text-ink-2 md:flex" aria-hidden="true">
           {kindsPresent.map((k) => (
             <span key={k} className="inline-flex items-center gap-1.5">
               <svg width="16" height="10" viewBox="0 0 16 10">
@@ -360,15 +378,15 @@ export function ArchitectureDiagram({ diagram, figure }: { diagram: Diagram; fig
                   width="15"
                   height="9"
                   rx={k === "api" ? 4.5 : 1.5}
-                  fill={k === "model" ? "var(--signal-wash)" : "var(--paper-raised)"}
+                  fill={k === "model" ? "var(--accent-wash)" : "var(--surface)"}
                   stroke={k === "app" ? "var(--ink)" : "var(--rule-strong)"}
                   strokeDasharray={k === "control" ? "2 1.5" : undefined}
                 />
                 {k === "store" && <line x1="0.5" x2="15.5" y1="3" y2="3" stroke="var(--rule-strong)" />}
-                {k === "model" && <rect x="0.5" y="0.5" width="2" height="9" fill="var(--signal)" />}
+                {k === "model" && <rect x="0.5" y="0.5" width="2" height="9" fill="var(--accent-ink)" />}
                 {k === "source" && <path d="M11 0.5 L15.5 0.5 L15.5 5 Z" fill="var(--rule-strong)" />}
               </svg>
-              {kindLabel[k].toLowerCase()}
+              {kindLabel[k]}
             </span>
           ))}
         </span>

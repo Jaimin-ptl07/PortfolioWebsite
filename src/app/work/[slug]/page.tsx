@@ -85,7 +85,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
       <ProjectHero project={p} />
       {p.results.headline && <HeadlineMetrics metrics={p.results.headline} />}
 
-      <div className="mx-auto mt-16 grid max-w-[84rem] gap-10 px-5 sm:px-8 lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-16">
+      <div className="wrap mt-16 grid gap-10 lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-16">
         <aside className="hidden lg:block">
           <SectionNav sections={SECTIONS} />
         </aside>
@@ -93,30 +93,30 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
         <div className="min-w-0 max-w-[60rem]">
           <ContentTodo items={p.todo} title={`Content needed for ${p.shortTitle}`} />
 
-          <CaseSection id="overview" index={1} title="Overview">
+          <CaseSection id="overview" title="Overview">
             <Prose paragraphs={p.overview} />
           </CaseSection>
 
-          <CaseSection id="problem" index={2} title="The problem">
+          <CaseSection id="problem" title="The problem">
             <ProblemStatement problem={p.problem} />
           </CaseSection>
 
-          <CaseSection id="role" index={3} title="My role and ownership" lead="What I personally owned, separated from what the team and other systems delivered.">
+          <CaseSection id="role" title="My role and ownership" lead="What I personally owned, separated from what the team and other systems delivered.">
             <ContributionSection c={p.contribution} />
           </CaseSection>
 
-          <CaseSection id="architecture" index={4} title="Architecture and system design">
+          <CaseSection id="architecture" title="Architecture and system design">
             <Prose paragraphs={p.architecture.intro} />
             <ArchitectureDiagram diagram={p.architecture.diagram} figure={1} />
             {p.architecture.notes?.map((n) => (
               <div key={n.title} className="mt-6 border-l-2 border-rule-strong pl-5">
-                <p className="text-small font-medium text-ink">{n.title}</p>
-                <p className="mt-1 max-w-[68ch] text-small text-graphite">{n.body}</p>
+                <p className="text-body-sm font-semibold text-ink">{n.title}</p>
+                <p className="mt-1 max-w-[66ch] text-body-sm text-ink-2">{n.body}</p>
               </div>
             ))}
           </CaseSection>
 
-          <CaseSection id="decisions" index={5} title="Engineering decisions and trade-offs" lead="Each decision with its reasoning and what it cost.">
+          <CaseSection id="decisions" title="Engineering decisions and trade-offs" lead="Each decision with its reasoning and what it cost.">
             <div className="border-t border-rule">
               {p.decisions.map((d, i) => (
                 <EngineeringDecision key={d.title} d={d} index={i + 1} open={i === 0} />
@@ -124,7 +124,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
             </div>
           </CaseSection>
 
-          <CaseSection id="challenges" index={6} title="Technical challenges">
+          <CaseSection id="challenges" title="Technical challenges">
             <div className="space-y-3">
               {p.challenges.map((c, i) => (
                 <ChallengeBreakdown key={c.title} c={c} index={i + 1} open={i === 0} />
@@ -132,11 +132,11 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
             </div>
           </CaseSection>
 
-          <CaseSection id="implementation" index={7} title="Implementation">
+          <CaseSection id="implementation" title="Implementation">
             <ImplementationSection blocks={p.implementation} />
           </CaseSection>
 
-          <CaseSection id="results" index={8} title="Performance, results and impact">
+          <CaseSection id="results" title="Performance, results and impact">
             <Prose paragraphs={p.results.intro} />
             {p.results.caveats && (
               <div className="mt-8">
@@ -151,15 +151,15 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
             </div>
           </CaseSection>
 
-          <CaseSection id="lessons" index={9} title="What I learned">
+          <CaseSection id="lessons" title="What I learned">
             <LessonsLearned lessons={p.lessons} />
           </CaseSection>
 
-          <CaseSection id="stack" index={10} title="Technologies, by purpose">
+          <CaseSection id="stack" title="Technologies, by purpose">
             <TechStack stack={p.stack} />
           </CaseSection>
 
-          <CaseSection id="evidence" index={11} title="Evidence and further reading">
+          <CaseSection id="evidence" title="Evidence and further reading">
             <RelatedWriting project={p} />
           </CaseSection>
         </div>

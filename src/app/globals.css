@@ -473,6 +473,17 @@
     transform: translateY(8px);
   }
 
+  /* A mark that travels along a track from one value to another. It rides a
+     full-width carrier, so a percentage shift is a share of the track. */
+  .slide-x {
+    transform: translateX(var(--to));
+    transition: transform 800ms var(--ease-out);
+    transition-delay: var(--draw-delay, 0ms);
+  }
+  .js [data-reveal]:not([data-inview]) .slide-x {
+    transform: translateX(var(--from));
+  }
+
   /* Dimension bars: before and after on one zero-based scale. The bar is a
      full-width element scaled to its value, so only transform animates. */
   .dim-track {
@@ -675,6 +686,23 @@
     opacity: 0;
     animation: form-window 9s linear infinite;
     animation-delay: calc(var(--packet-delay, 0s) + var(--form-index) * 9s / 7);
+  }
+
+  /* Architecture diagrams: a dot travels each data edge. */
+  @keyframes along {
+    from {
+      offset-distance: 0%;
+    }
+    to {
+      offset-distance: 100%;
+    }
+  }
+  .motion-packet {
+    offset-rotate: 0deg;
+    animation: along 2.6s linear infinite;
+  }
+  [data-flow="paused"] .motion-packet {
+    animation-play-state: paused;
   }
 
   @keyframes dash-flow {
@@ -917,7 +945,8 @@
       transition-delay: 0s !important;
     }
     /* Packets stop; every station still wears its form as an icon. */
-    .packet {
+    .packet,
+    .motion-packet {
       display: none;
     }
     .edge-flow {
