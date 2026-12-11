@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
 import { EvidenceBadge } from "@/components/ui/Evidence";
+import { Segmented } from "@/components/ui/Segmented";
 
 type Config = { label: string; app: number; gateway: number; throughput: number; queue: string };
 
@@ -14,10 +14,8 @@ type Config = { label: string; app: number; gateway: number; throughput: number;
  */
 export function BottleneckMap({ configs }: { configs: [Config, Config] }) {
   const [idx, setIdx] = useState(0);
-  const reduce = useReducedMotion();
   const c = configs[idx];
   const maxCap = 64;
-  const spring = reduce ? { duration: 0 } : { type: "spring" as const, stiffness: 140, damping: 22 };
   const binding = c.app <= c.gateway ? "app" : "gateway";
   const layers = [
     { id: "app", name: "PARAKH app", cap: c.app, capLabel: `concurrency ${c.app}` },
@@ -25,20 +23,13 @@ export function BottleneckMap({ configs }: { configs: [Config, Config] }) {
   ];
 
   return (
-    <div className="rounded-sm border border-rule bg-raised">
+    <div className="rounded-sm border border-rule bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-3">
         <div>
-          <p className="text-small font-medium text-ink">Where requests queued</p>
-          <p className="text-[0.78rem] text-graphite">Pipe width is proportional to each layer&apos;s concurrency cap.</p>
+          <p className="text-h4 text-ink">Where requests queued</p>
+          <p className="text-body-sm text-ink-2">Pipe width is proportional to each layer&apos;s concurrency cap.</p>
         </div>
-        <div role="radiogroup" aria-label="Configuration" className="inline-flex rounded-full border border-rule-strong p-0.5 text-[0.8rem]">
-          {configs.map((cfg, i) => (
-            <button key={cfg.label} role="radio" aria-checked={idx === i} onClick={() => setIdx(i)} className={`relative rounded-full px-3.5 py-1.5 ${idx === i ? "text-on-signal" : "text-graphite hover:text-ink"}`}>
-              {idx === i && <motion.span layoutId="bottleneck-pill" className="absolute inset-0 rounded-full bg-signal" transition={spring} />}
-              <span className="relative">{cfg.label}</span>
-            </button>
-          ))}
-        </div>
+        <Segmented label="Configuration" options={configs.map((cfg) => cfg.label)} value={idx} onChange={setIdx} />
       </div>
 
       <div className="px-5 py-8">
@@ -46,48 +37,48 @@ export function BottleneckMap({ configs }: { configs: [Config, Config] }) {
           {layers.map((l) => (
             <div key={l.id} className="flex flex-1 flex-col sm:flex-row sm:items-center">
               <div className="sm:w-full">
-                <p className="mb-2 flex items-baseline justify-between text-small text-ink">
+                <p className="mb-2 flex items-baseline justify-between text-body-sm text-ink">
                   {l.name}
-                  <span className="font-mono text-[0.75rem] text-graphite">{l.capLabel}</span>
+                  <span className="font-mono text-label text-ink-2">{l.capLabel}</span>
                 </p>
-                <div className="flex h-16 items-center">
-                  <motion.div
-                    className={`w-full rounded-sm ${binding === l.id ? "bg-ink" : "bg-signal/70"}`}
-                    animate={{ height: `${Math.max(8, (l.cap / maxCap) * 100)}%` }}
-                    transition={spring}
+                <div className="h-16" aria-hidden="true">
+                  {/* Full height, scaled to the cap: only transform animates. */}
+                  <div
+                    className={`h-full w-full rounded-xs transition-[transform,background-color] duration-[480ms] ease-out ${binding === l.id ? "bg-ink" : "bg-ev-observed"}`}
+                    style={{ transform: `scaleY(${Math.max(0.08, l.cap / maxCap)})` }}
                   />
                 </div>
-                <p className={`mt-2 h-4 font-mono text-[0.7rem] ${binding === l.id ? "text-ink" : "text-transparent"}`}>
-                  {binding === l.id ? "binding limit" : "."}
+                <p className={`mt-2 h-5 font-mono text-label ${binding === l.id ? "text-ink" : "text-transparent"}`} aria-hidden={binding !== l.id}>
+                  {binding === l.id ? "Binding limit" : "."}
                 </p>
               </div>
-              <span className="hidden px-3 text-faint sm:block" aria-hidden>→</span>
+              <span className="hidden px-3 text-ink-3 sm:block" aria-hidden>
+                →
+              </span>
             </div>
           ))}
           <div className="flex-1">
-            <p className="mb-2 text-small text-ink">vLLM model server</p>
-            <div className="flex h-16 items-center justify-center rounded-sm border border-dashed border-rule-strong px-3 text-center text-[0.75rem] text-graphite">
-              configured separately, not part of this change
-            </div>
-            <p className="mt-2 h-4" />
+            <p className="mb-2 text-body-sm text-ink">vLLM model server</p>
+            <div className="flex h-16 items-center justify-center rounded-xs border border-dashed border-rule-strong px-3 text-center text-caption text-ink-2">configured separately, not part of this change</div>
+            <p className="mt-2 h-5" />
           </div>
         </div>
 
-        <div className="mt-6 grid gap-4 border-t border-rule pt-5 sm:grid-cols-2">
+        <div className="mt-6 grid gap-4 border-t border-rule pt-5 sm:grid-cols-2" aria-live="polite">
           <div>
-            <p className="text-[0.78rem] text-graphite">Application-level throughput</p>
-            <p className="font-mono text-h3 text-ink">
-              {c.throughput} <span className="text-small text-graphite">tok/s</span>
+            <p className="text-body-sm text-ink-2">Application-level throughput</p>
+            <p className="font-mono text-readout-md text-ink">
+              {c.throughput} <span className="text-body-sm text-ink-2">tok/s</span>
             </p>
           </div>
           <div>
-            <p className="text-[0.78rem] text-graphite">Queue wait in front of the model</p>
-            <p className="font-mono text-h3 text-ink">{c.queue}</p>
+            <p className="text-body-sm text-ink-2">Queue wait in front of the model</p>
+            <p className="font-mono text-readout-md text-ink">{c.queue}</p>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-4">
+        <div className="mt-5 flex flex-wrap items-center gap-4">
           <EvidenceBadge kind="observed" />
-          <p className="text-[0.78rem] text-graphite">Application-level throughput includes queueing. It is not model-server output throughput.</p>
+          <p className="text-body-sm text-ink-2">Application-level throughput includes queueing. It is not model-server output throughput.</p>
         </div>
       </div>
     </div>

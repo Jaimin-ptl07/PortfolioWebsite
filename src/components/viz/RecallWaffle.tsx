@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
 import { EvidenceBadge } from "@/components/ui/Evidence";
+import { Segmented } from "@/components/ui/Segmented";
 
 /**
  * 196 cells, one per target field. Cell order is arbitrary: it shows counts,
@@ -10,23 +10,15 @@ import { EvidenceBadge } from "@/components/ui/Evidence";
  */
 export function RecallWaffle({ total, modes }: { total: number; modes: { label: string; found: number }[] }) {
   const [idx, setIdx] = useState(modes.length - 1);
-  const reduce = useReducedMotion();
   const found = modes[idx].found;
   const base = modes[0].found;
   const cols = 14;
 
   return (
-    <div className="rounded-sm border border-rule bg-raised">
+    <div className="rounded-sm border border-rule bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-3">
-        <p className="text-small font-medium text-ink">Target fields whose source passage was retrieved</p>
-        <div role="radiogroup" aria-label="Retrieval method" className="inline-flex rounded-full border border-rule-strong p-0.5 text-[0.8rem]">
-          {modes.map((m, i) => (
-            <button key={m.label} role="radio" aria-checked={idx === i} onClick={() => setIdx(i)} className={`relative rounded-full px-3.5 py-1.5 ${idx === i ? "text-on-signal" : "text-graphite hover:text-ink"}`}>
-              {idx === i && <motion.span layoutId="waffle-pill" className="absolute inset-0 rounded-full bg-signal" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 30 }} />}
-              <span className="relative">{m.label}</span>
-            </button>
-          ))}
-        </div>
+        <p className="text-h4 text-ink">Target fields whose source passage was retrieved</p>
+        <Segmented label="Retrieval method" options={modes.map((m) => m.label)} value={idx} onChange={setIdx} />
       </div>
       <div className="grid gap-8 px-5 py-6 md:grid-cols-[19rem_1fr] md:items-center">
         <div
@@ -38,29 +30,37 @@ export function RecallWaffle({ total, modes }: { total: number; modes: { label: 
           {Array.from({ length: total }, (_, i) => {
             const state = i < base ? "base" : i < found ? "gained" : "missed";
             return (
-              <motion.span
+              <span
                 key={i}
-                className="aspect-square rounded-[2px]"
-                animate={{
-                  backgroundColor: state === "base" ? "var(--ink)" : state === "gained" ? "var(--signal)" : "var(--paper-sunk)",
-                }}
-                transition={reduce ? { duration: 0 } : { duration: 0.2, delay: state === "gained" ? (i - base) * 0.012 : 0 }}
+                className={`aspect-square rounded-xs transition-colors duration-200 ${state === "base" ? "bg-ink" : state === "gained" ? "bg-ev-poc" : "bg-sunk"}`}
+                style={{ transitionDelay: state === "gained" ? `${(i - base) * 12}ms` : "0ms" }}
               />
             );
           })}
         </div>
         <div className="space-y-4">
-          <p className="font-mono text-h1 leading-none text-ink">
-            {found}
-            <span className="text-lead text-graphite">/{total}</span>
-          </p>
-          <p className="font-mono text-small text-graphite">recall {((found / total) * 100).toFixed(1)}%</p>
-          <ul className="space-y-1.5 text-[0.8rem] text-graphite">
-            <li className="flex items-center gap-2"><span className="size-2.5 rounded-[2px] bg-ink" />found by dense-only ({base})</li>
-            <li className="flex items-center gap-2"><span className="size-2.5 rounded-[2px] bg-signal" />added by hybrid ({modes[modes.length - 1].found - base})</li>
-            <li className="flex items-center gap-2"><span className="size-2.5 rounded-[2px] border border-rule bg-sunk" />missed</li>
+          <div aria-live="polite">
+            <p className="font-mono text-readout-xl text-ink">
+              {found}
+              <span className="text-lead text-ink-2">/{total}</span>
+            </p>
+            <p className="mt-3 font-mono text-body-sm text-ink-2">recall {((found / total) * 100).toFixed(1)}%</p>
+          </div>
+          <ul className="space-y-1.5 text-body-sm text-ink-2">
+            <li className="flex items-center gap-2.5">
+              <span className="size-3 rounded-xs bg-ink" />
+              found by dense-only ({base})
+            </li>
+            <li className="flex items-center gap-2.5">
+              <span className="size-3 rounded-xs bg-ev-poc" />
+              added by hybrid ({modes[modes.length - 1].found - base})
+            </li>
+            <li className="flex items-center gap-2.5">
+              <span className="size-3 rounded-xs border border-rule-strong bg-sunk" />
+              missed
+            </li>
           </ul>
-          <p className="text-[0.75rem] text-faint">Cell order is illustrative. It shows counts, not which fields.</p>
+          <p className="text-caption text-ink-2">Cell order is illustrative. It shows counts, not which fields.</p>
           <EvidenceBadge kind="poc" />
         </div>
       </div>
