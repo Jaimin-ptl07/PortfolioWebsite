@@ -149,7 +149,7 @@ export function StackFigure() {
   return (
     <div
       ref={figure}
-      data-flow="running"
+      data-flow="paused"
       onPointerLeave={() => setPreview(null)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setPreview(null);

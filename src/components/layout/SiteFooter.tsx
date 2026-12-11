@@ -5,7 +5,7 @@ import { EvidenceKey } from "@/components/ui/Evidence";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-rule md:mt-32">
+    <footer className="render-late mt-24 border-t border-rule [--h:1000px] md:mt-32 md:[--h:490px] xl:[--h:450px]">
       <div className="wrap grid gap-10 py-14 md:grid-cols-12">
         <div className="md:col-span-5">
           <p className="font-display text-h3 text-ink">{site.name}</p>

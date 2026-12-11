@@ -112,9 +112,9 @@
   --color-ev-poc: var(--ev-poc);
   --color-ev-neutral: var(--ev-neutral);
 
-  --font-display: var(--font-besley), ui-serif, Georgia, serif;
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-atkinson-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-display: var(--font-besley), Georgia, serif;
+  --font-sans: var(--font-atkinson), Arial, sans-serif;
+  --font-mono: var(--font-atkinson-mono), Consolas, monospace;
 
   /* Type scale. Body is 17px; nothing read as a sentence is under 16px. */
   --text-label: 0.8125rem;
@@ -189,7 +189,6 @@
     background: var(--bg);
     color: var(--ink);
     -webkit-text-size-adjust: 100%;
-    text-rendering: optimizeLegibility;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -471,6 +470,16 @@
   .js [data-reveal]:not([data-inview]) .draw-fade {
     opacity: 0;
     transform: translateY(8px);
+  }
+
+  /* Sections below the first screen. The browser skips their layout and paint
+     until they are near the viewport, which keeps the first render short on a
+     long page. --h is the measured height at each breakpoint, so the scrollbar
+     and restored scroll positions stay close to true; once a section has
+     rendered, `auto` uses its real height instead. */
+  .render-late {
+    content-visibility: auto;
+    contain-intrinsic-size: auto var(--h, 50rem);
   }
 
   /* A mark that travels along a track from one value to another. It rides a

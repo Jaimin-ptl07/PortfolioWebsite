@@ -135,7 +135,7 @@ function FeaturedCard({ p, wide }: { p: Project; wide?: boolean }) {
   const metric = featuredMetrics[p.slug];
   const href = `/work/${p.slug}`;
   return (
-    <article data-layers={layersForHref(href).join(" ")} className={`group relative flex flex-col rounded-sm border border-rule bg-surface transition-colors duration-[260ms] hover:border-rule-strong focus-within:border-rule-strong ${wide ? "md:col-span-7" : "md:col-span-5"}`}>
+    <article data-layers={layersForHref(href).join(" ")} className={`render-late group relative flex flex-col rounded-sm border border-rule bg-surface transition-colors duration-[260ms] [--h:980px] hover:border-rule-strong focus-within:border-rule-strong md:[--h:1470px] lg:[--h:1065px] xl:[--h:880px] ${wide ? "md:col-span-7" : "md:col-span-5"}`}>
       <ViewTransition name={`glyph-${p.slug}`} share="morph" default="none">
         <div className={`reg-marks flex items-center justify-center rounded-t-sm border-b border-rule bg-bg px-6 h-52 md:h-64`}>
           <ProjectGlyph id={p.glyph} className={`h-auto max-h-full w-full ${wide ? "max-w-[21rem]" : "max-w-[17rem]"}`} />
@@ -147,7 +147,7 @@ function FeaturedCard({ p, wide }: { p: Project; wide?: boolean }) {
           <span className="font-mono text-label text-ink-3">{p.category}</span>
         </div>
         <h3 className="mt-4 font-display text-h3 text-ink">
-          <Link href={href} className="after:absolute after:inset-0 after:rounded-sm focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent-ink">
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-sm focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-ink">
             <span className="link-underline">{p.title}</span>
           </Link>
         </h3>
@@ -178,7 +178,7 @@ function FeaturedCard({ p, wide }: { p: Project; wide?: boolean }) {
 export function FeaturedWork() {
   const [idp, parakh, gemma, fdi] = featuredProjects;
   return (
-    <section aria-labelledby="work-h" className={section} id="work" data-section-label="Featured work">
+    <section aria-labelledby="work-h" className={`${section} render-late [--h:4200px] md:[--h:3150px] lg:[--h:2320px] xl:[--h:1950px]`} id="work" data-section-label="Featured work">
       <SectionHead
         id="work-h"
         title="Featured work"
@@ -205,7 +205,7 @@ export function FeaturedWork() {
 
 export function FocusAreas() {
   return (
-    <section aria-labelledby="focus-h" className={section} data-section-label="Where I work">
+    <section aria-labelledby="focus-h" className={`${section} render-late [--h:1320px] md:[--h:815px] lg:[--h:695px] xl:[--h:575px]`} data-section-label="Where I work">
       <SectionHead id="focus-h" title="Where I work">
         Four areas, each linked to the projects where I did the work.
       </SectionHead>
@@ -234,7 +234,7 @@ export function FocusAreas() {
 
 export function Experiments() {
   return (
-    <section aria-labelledby="exp-h" className={section} data-section-label="Experiments">
+    <section aria-labelledby="exp-h" className={`${section} render-late [--h:2070px] md:[--h:1215px] lg:[--h:1200px] xl:[--h:1115px]`} data-section-label="Experiments">
       <SectionHead
         id="exp-h"
         title="Selected engineering experiments"
@@ -286,7 +286,7 @@ export function Experiments() {
 
 export function AboutPreview() {
   return (
-    <section aria-labelledby="about-h" className={section} data-section-label="About">
+    <section aria-labelledby="about-h" className={`${section} render-late [--h:850px] md:[--h:545px] lg:[--h:460px] xl:[--h:375px]`} data-section-label="About">
       <span className="spine-node" aria-hidden />
       <div className="grid gap-12 md:grid-cols-12">
         <div className="md:col-span-7">
@@ -335,7 +335,7 @@ export function AboutPreview() {
 export function WritingPreview() {
   const list = notes.slice(0, 3);
   return (
-    <section aria-labelledby="writing-h" className={section} data-section-label="Writing">
+    <section aria-labelledby="writing-h" className={`${section} render-late [--h:1480px] md:[--h:940px] lg:[--h:775px] xl:[--h:675px]`} data-section-label="Writing">
       <SectionHead
         id="writing-h"
         title="Writing"
@@ -396,7 +396,7 @@ export function WritingPreview() {
 
 export function ContactCTA({ resumeAvailable }: { resumeAvailable: boolean }) {
   return (
-    <section aria-labelledby="contact-h" className={section} id="contact" data-section-label="Contact">
+    <section aria-labelledby="contact-h" className={`${section} render-late [--h:530px] md:[--h:565px] lg:[--h:630px] xl:[--h:570px]`} id="contact" data-section-label="Contact">
       <span className="spine-node spine-end" aria-hidden />
       <div className="border-t border-rule-strong pt-12 md:pt-16">
         <h2 id="contact-h" className="max-w-[15em] text-balance font-display text-h1 text-ink md:text-hero">
