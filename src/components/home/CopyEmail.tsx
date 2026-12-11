@@ -1,10 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { useRef, useState } from "react";
+import { Copy } from "lucide-react";
 
-export function CopyEmail({ email }: { email: string }) {
+/**
+ * Copies the address and confirms it: the icon becomes a check that draws
+ * itself, and the new label is announced to screen readers.
+ */
+export function CopyEmail({ email, className = "btn" }: { email: string; className?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   return (
     <button
       type="button"
@@ -15,11 +20,18 @@ export function CopyEmail({ email }: { email: string }) {
         } catch {
           setState("failed");
         }
-        setTimeout(() => setState("idle"), 2200);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setState("idle"), 2200);
       }}
-      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-rule-strong px-5 text-small text-ink transition-colors hover:border-ink"
+      className={className}
     >
-      {state === "copied" ? <Check aria-hidden className="size-4 text-signal-ink" /> : <Copy aria-hidden className="size-4" />}
+      {state === "copied" ? (
+        <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 8.5l3.2 3.2L13 4.8" pathLength={1} className="check-draw" />
+        </svg>
+      ) : (
+        <Copy aria-hidden className="size-4" />
+      )}
       <span aria-live="polite">{state === "copied" ? "Email address copied" : state === "failed" ? "Copy failed. Select the address instead." : "Copy email address"}</span>
     </button>
   );
