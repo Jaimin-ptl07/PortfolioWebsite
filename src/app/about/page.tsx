@@ -68,11 +68,11 @@ export default function AboutPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[84rem] px-5 pt-14 sm:px-8 md:pt-20">
+    <div className="wrap pt-14 md:pt-20">
       <header className="grid gap-10 md:grid-cols-12">
         <div className="md:col-span-8">
-          <h1 className="font-display text-[2.6rem] leading-[1.05] text-ink sm:text-h1">About</h1>
-          <div className="prose-body mt-6 text-lead text-graphite">
+          <h1 className="font-display text-h1 text-ink">About</h1>
+          <div className="prose-body mt-6 text-lead text-ink-2">
             <p>
               I&apos;m Jaimin Patel, an applied AI engineer based in {site.location}. I studied Computer Engineering at Charotar University of Science and Technology (CHARUSAT) and now work as an AI/ML Engineer at Silver Touch Technologies, where I build document-intelligence platforms, engineering knowledge systems and self-hosted LLM infrastructure.
             </p>
@@ -81,21 +81,23 @@ export default function AboutPage() {
         </div>
         <aside className="space-y-5 md:col-span-4 md:pt-4">
           <ResumeLink />
-          <SocialLinks className="flex-col !items-start" />
-          {!resumeAvailable() && <p className="text-small text-graphite">Resume available on request.</p>}
+          <SocialLinks className="flex-col !items-start !gap-y-0" />
+          {!resumeAvailable() && <p className="text-body-sm text-ink-2">Resume available on request.</p>}
         </aside>
       </header>
 
-      <section aria-labelledby="journey-h" className="mt-24">
+      <section aria-labelledby="journey-h" className="mt-20 md:mt-32">
         <h2 id="journey-h" className="font-display text-h2 text-ink">How I got here</h2>
-        <ol className="mt-10 grid gap-px overflow-hidden border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-3">
+        <ol className="mt-10 grid gap-px overflow-hidden rounded-sm border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-3">
           {journey.map((j, i) => (
-            <li key={j.title} className="flex flex-col bg-paper p-6">
-              <span className="font-mono text-[0.72rem] text-faint">{String(i + 1).padStart(2, "0")}</span>
+            <li key={j.title} className="flex flex-col bg-bg p-6">
+              <span className="font-mono text-label text-ink-3" aria-hidden>
+                {i + 1}
+              </span>
               <h3 className="mt-3 font-display text-h3 text-ink">{j.title}</h3>
-              <p className="mt-2 text-small text-graphite">{j.body}</p>
+              <p className="mt-2 text-body-sm text-ink-2">{j.body}</p>
               {j.project && (
-                <Link href={`/work/${j.project}`} className="mt-auto pt-5 text-small text-signal-ink link-underline self-start">
+                <Link href={`/work/${j.project}`} className="link-accent mt-auto inline-flex min-h-9 items-end self-start pt-5 text-body-sm">
                   {getProject(j.project)?.shortTitle}
                 </Link>
               )}
@@ -104,27 +106,27 @@ export default function AboutPage() {
         </ol>
       </section>
 
-      <section aria-labelledby="interests-h" className="mt-24 grid gap-10 md:grid-cols-12">
+      <section aria-labelledby="interests-h" className="mt-20 grid gap-10 md:mt-32 md:grid-cols-12">
         <h2 id="interests-h" className="font-display text-h2 text-ink md:col-span-4">What I&apos;m drawn to, and why</h2>
         <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 md:col-span-8">
           {interests.map((it) => (
             <div key={it.title}>
-              <h3 className="font-medium text-ink">{it.title}</h3>
-              <p className="mt-2 text-small text-graphite">{it.body}</p>
+              <h3 className="text-h4 text-ink">{it.title}</h3>
+              <p className="mt-2 text-body-sm text-ink-2">{it.body}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section aria-labelledby="principles-h" className="mt-24">
+      <section aria-labelledby="principles-h" className="mt-20 md:mt-32">
         <h2 id="principles-h" className="font-display text-h2 text-ink">Principles, shown in the work</h2>
-        <p className="mt-3 max-w-[58ch] text-graphite">Each principle links to the project where it shaped a decision.</p>
+        <p className="mt-3 max-w-[58ch] text-ink-2">Each principle links to the project where it shaped a decision.</p>
         <ul className="mt-10 border-t border-rule">
           {principles.map((p) => (
             <li key={p.title} className="grid gap-3 border-b border-rule py-6 md:grid-cols-12 md:gap-8">
               <h3 className="font-display text-h3 text-ink md:col-span-5">{p.title}</h3>
-              <p className="text-small text-graphite md:col-span-5">{p.body}</p>
-              <Link href={`/work/${p.project}`} className="text-small text-signal-ink link-underline md:col-span-2 md:justify-self-end">
+              <p className="text-body text-ink-2 md:col-span-5">{p.body}</p>
+              <Link href={`/work/${p.project}`} className="link-accent text-body-sm md:col-span-2 md:justify-self-end">
                 {p.projectLabel}
               </Link>
             </li>
@@ -132,27 +134,27 @@ export default function AboutPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="timeline-h" className="mt-24">
+      <section aria-labelledby="timeline-h" className="mt-20 md:mt-32">
         <h2 id="timeline-h" className="font-display text-h2 text-ink">Experience and education</h2>
         <div className="mt-12">
           <Timeline items={timeline} />
         </div>
       </section>
 
-      <section aria-labelledby="certs-h" className="mt-24 grid gap-8 md:grid-cols-12">
+      <section aria-labelledby="certs-h" className="mt-20 grid gap-8 md:mt-32 md:grid-cols-12">
         <h2 id="certs-h" className="font-display text-h3 text-ink md:col-span-4">Certifications and languages</h2>
         <ul className="space-y-2 md:col-span-8">
           {certifications.map((c) => (
-            <li key={c.name} className="flex flex-wrap justify-between gap-2 border-b border-rule pb-2 text-small">
+            <li key={c.name} className="flex flex-wrap justify-between gap-2 border-b border-rule pb-2 text-body-sm">
               <span className="text-ink">{c.name}</span>
-              <span className="font-mono text-[0.75rem] text-graphite">
+              <span className="font-mono text-label text-ink-2">
                 {c.issuer}, {c.year}
               </span>
             </li>
           ))}
-          <li className="flex flex-wrap justify-between gap-2 pt-1 text-small">
+          <li className="flex flex-wrap justify-between gap-2 pt-1 text-body-sm">
             <span className="text-ink">English, Hindi, Gujarati</span>
-            <span className="font-mono text-[0.75rem] text-graphite">languages</span>
+            <span className="font-mono text-label text-ink-2">Languages</span>
           </li>
         </ul>
       </section>
