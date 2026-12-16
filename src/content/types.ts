@@ -92,6 +92,14 @@ export type Diagram = {
   conceptual?: boolean;
 };
 
+export type ArchitectureView = {
+  /** Short heading shown above the lead-in. */
+  heading: string;
+  intro?: string[];
+  diagram: Diagram;
+  notes?: { title: string; body: string }[];
+};
+
 export type Decision = {
   title: string;
   context: string;
@@ -198,7 +206,13 @@ export type Project = {
     team?: string[];
     dependencies?: string[];
   };
-  architecture: { intro: string[]; diagram: Diagram; notes?: { title: string; body: string }[] };
+  architecture: {
+    intro: string[];
+    diagram: Diagram;
+    notes?: { title: string; body: string }[];
+    /** Further diagrams, each with its own lead-in, drawn after the main one. */
+    views?: ArchitectureView[];
+  };
   decisions: Decision[];
   challenges: Challenge[];
   implementation: ImplementationBlock[];

@@ -6,6 +6,24 @@ import { RecallWaffle } from "./RecallWaffle";
 import { InterpolationExplorer } from "./InterpolationExplorer";
 import { PageScale } from "./PageScale";
 
+/** Labels of the before → after metrics each visualisation already plots. */
+const COVERS: Partial<Record<VizId, readonly string[] | "all">> = {
+  "gemma-batched": "all",
+  "fdi-recall": ["Answer-in-context recall", "Fields with the answer retrieved"],
+  "fdi-embedding": ["Chunks", "Embedding preparation"],
+};
+
+/** The metrics the project's visualisations plot, so the results table can skip them. */
+export function vizCoverage(project: Project): Set<string> | "all" {
+  const labels = new Set<string>();
+  for (const id of project.results.viz ?? []) {
+    const c = COVERS[id];
+    if (c === "all") return "all";
+    c?.forEach((l) => labels.add(l));
+  }
+  return labels;
+}
+
 /**
  * Server-side registry: picks the visualisation for an id and passes only the
  * numbers it needs, taken from the project's own metrics where possible.
@@ -43,9 +61,9 @@ export function Viz({ id, project }: { id: VizId; project: Project }) {
         />
       );
     case "fdi-recall":
-      return <RecallWaffle total={196} modes={[{ label: "Dense only", found: 138 }, { label: "Dense + BM25 + RRF", found: 179 }]} />;
+      return <RecallWaffle total={196} modes={[{ label: "Dense only", found: 138 }, { label: "Dense + BM25 + RRF", found: 179 }]} kind={m.find((x) => x.label === "Answer-in-context recall")?.evidence} />;
     case "fdi-embedding":
-      return <MetricComparison title="Re-chunking before embedding" metrics={m.filter((x) => x.label === "Chunks" || x.label === "Embedding preparation")} note="Recall was unchanged after re-chunking." />;
+      return <MetricComparison title="One card per table instead of row fragments" metrics={m.filter((x) => x.label === "Chunks" || x.label === "Embedding preparation")} note="Recall was unchanged." />;
     case "sac-interpolation":
       return <InterpolationExplorer />;
     case "sac-evaluation":

@@ -23,7 +23,7 @@ import {
   TechStack,
 } from "@/components/case-study/sections";
 import { MetricComparison } from "@/components/viz/MetricComparison";
-import { Viz } from "@/components/viz/registry";
+import { Viz, vizCoverage } from "@/components/viz/registry";
 import { ContentTodo } from "@/components/ui/ContentTodo";
 
 export function generateStaticParams() {
@@ -59,15 +59,24 @@ const SECTIONS = [
   { id: "evidence", label: "Further reading" },
 ];
 
+function ArchitectureNotes({ notes }: { notes?: { title: string; body: string }[] }) {
+  return notes?.map((n) => (
+    <div key={n.title} className="mt-6 border-l-2 border-rule-strong pl-5">
+      <p className="text-body-sm font-semibold text-ink">{n.title}</p>
+      <p className="mt-1 max-w-[66ch] text-body-sm text-ink-2">{n.body}</p>
+    </div>
+  ));
+}
+
 export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]">) {
   const { slug } = await params;
   const p = getProject(slug);
   if (!p) notFound();
 
   const comparisons = p.results.metrics.filter((m) => m.before !== undefined && m.after !== undefined);
-  // These visualisations already plot every before → after metric of their project.
-  const coveredByViz = p.results.viz?.some((v) => v === "gemma-batched" || v === "fdi-recall");
-  const tableRows = coveredByViz ? [] : comparisons;
+  // Before → after metrics a visualisation already plots are not repeated in the table.
+  const covered = vizCoverage(p);
+  const tableRows = covered === "all" ? [] : comparisons.filter((m) => !covered.has(m.label));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -108,10 +117,18 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
           <CaseSection id="architecture" title="Architecture and system design">
             <Prose paragraphs={p.architecture.intro} />
             <ArchitectureDiagram diagram={p.architecture.diagram} figure={1} />
-            {p.architecture.notes?.map((n) => (
-              <div key={n.title} className="mt-6 border-l-2 border-rule-strong pl-5">
-                <p className="text-body-sm font-semibold text-ink">{n.title}</p>
-                <p className="mt-1 max-w-[66ch] text-body-sm text-ink-2">{n.body}</p>
+            <ArchitectureNotes notes={p.architecture.notes} />
+            {p.architecture.views?.map((v, i) => (
+              <div key={v.diagram.id} className="mt-16 border-t border-rule pt-10">
+                <p className="font-mono text-label text-ink-3">View {i + 2}</p>
+                <h3 className="mt-1 font-display text-h3 text-ink">{v.heading}</h3>
+                {v.intro && (
+                  <div className="mt-4">
+                    <Prose paragraphs={v.intro} />
+                  </div>
+                )}
+                <ArchitectureDiagram diagram={v.diagram} figure={i + 2} />
+                <ArchitectureNotes notes={v.notes} />
               </div>
             ))}
           </CaseSection>

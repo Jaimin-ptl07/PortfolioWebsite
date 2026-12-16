@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { EvidenceBadge } from "@/components/ui/Evidence";
+import { EvidenceBadge, evidenceFill } from "@/components/ui/Evidence";
+import type { EvidenceKind } from "@/content/types";
 import { Segmented } from "@/components/ui/Segmented";
 
 /**
  * 196 cells, one per target field. Cell order is arbitrary: it shows counts,
  * not which specific fields were found.
  */
-export function RecallWaffle({ total, modes }: { total: number; modes: { label: string; found: number }[] }) {
+export function RecallWaffle({ total, modes, kind = "poc" }: { total: number; modes: { label: string; found: number }[]; kind?: EvidenceKind }) {
   const [idx, setIdx] = useState(modes.length - 1);
   const found = modes[idx].found;
   const base = modes[0].found;
@@ -32,7 +33,7 @@ export function RecallWaffle({ total, modes }: { total: number; modes: { label: 
             return (
               <span
                 key={i}
-                className={`aspect-square rounded-xs transition-colors duration-200 ${state === "base" ? "bg-ink" : state === "gained" ? "bg-ev-poc" : "bg-sunk"}`}
+                className={`aspect-square rounded-xs transition-colors duration-200 ${state === "base" ? "bg-ink" : state === "gained" ? evidenceFill[kind] : "bg-sunk"}`}
                 style={{ transitionDelay: state === "gained" ? `${(i - base) * 12}ms` : "0ms" }}
               />
             );
@@ -52,7 +53,7 @@ export function RecallWaffle({ total, modes }: { total: number; modes: { label: 
               found by dense-only ({base})
             </li>
             <li className="flex items-center gap-2.5">
-              <span className="size-3 rounded-xs bg-ev-poc" />
+              <span className={`size-3 rounded-xs ${evidenceFill[kind]}`} />
               added by hybrid ({modes[modes.length - 1].found - base})
             </li>
             <li className="flex items-center gap-2.5">
@@ -61,7 +62,7 @@ export function RecallWaffle({ total, modes }: { total: number; modes: { label: 
             </li>
           </ul>
           <p className="text-caption text-ink-2">Cell order is illustrative. It shows counts, not which fields.</p>
-          <EvidenceBadge kind="poc" />
+          <EvidenceBadge kind={kind} />
         </div>
       </div>
     </div>
